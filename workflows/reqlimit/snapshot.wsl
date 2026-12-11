@@ -1,0 +1,43 @@
+module snapshot
+
+import services/common
+
+// Reports this process's own reqlimit.Snapshot(): current adaptive
+// concurrency limit, active/rejected request counts, latency. Not
+// platform-wide - in a multi-instance deployment it only reflects
+// whichever instance served this call. A host wiring up its own
+// GET /stats endpoint should fold this in alongside its other figures
+// (see zmist's workflows/stats/system.wsl for a worked example).
+workflow snapshot {
+  start: DoOp
+
+  state DoOp {
+    action reqlimit/limiter.Snapshot() as result
+    on success -> Finish
+    on fail -> HandleError
+  }
+
+  state HandleError {
+    action services/common/errors.OnAnyError(
+      msg: "snapshot failed",
+      statusCode: 500
+    ) as errorHandler
+    on success -> RespondError
+  }
+
+  state Finish {
+    action services/common/response.Response(
+      value: $result,
+      statusCode: 200
+    ) as response
+    end ok
+  }
+
+  state RespondError {
+    action services/common/response.Response(
+      value: {error: $error.message},
+      statusCode: 500
+    ) as errorResponse
+    end fail
+  }
+}

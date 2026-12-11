@@ -1,0 +1,43 @@
+module release
+
+import services/common
+
+// Releases an admission started by admit.wsl's Admit, given the
+// releaseToken it returned. Call this on every exit path of whatever
+// Admit guarded, not just success - Release on a blank/already-released
+// token is a harmless no-op (see reqlimit/limiter.Release's own doc).
+workflow release {
+  start: DoOp
+
+  state DoOp {
+    action reqlimit/limiter.Release(
+      releaseToken: $args.releaseToken
+    ) as result
+    on success -> Finish
+    on fail -> HandleError
+  }
+
+  state HandleError {
+    action services/common/errors.OnAnyError(
+      msg: "release failed",
+      statusCode: 500
+    ) as errorHandler
+    on success -> RespondError
+  }
+
+  state Finish {
+    action services/common/response.Response(
+      value: $result,
+      statusCode: 200
+    ) as response
+    end ok
+  }
+
+  state RespondError {
+    action services/common/response.Response(
+      value: {error: $error.message},
+      statusCode: 500
+    ) as errorResponse
+    end fail
+  }
+}

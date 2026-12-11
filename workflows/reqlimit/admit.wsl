@@ -1,0 +1,47 @@
+module admit
+
+import services/common
+
+// Example: reqlimit/limiter.Admit against the shared process-wide Limiter.
+// `on fail` is the rejected path (rate limit exceeded, or the process is at
+// its adaptive concurrency cap) - Admit sets Error + StatusCode 429/503 for
+// exactly that reason, same convention as any other kuetix auth-style
+// gate (see e.g. auth/bff.ResolveSession). A real caller chains DoWork's
+// `on success` into whatever action it's protecting, then calls
+// release.wsl's Release with $result.releaseToken when that work finishes -
+// on every exit path, not just the happy one.
+workflow admit {
+  start: DoOp
+
+  state DoOp {
+    action reqlimit/limiter.Admit(
+      key: $args.key
+    ) as result
+    on success -> Finish
+    on fail -> HandleError
+  }
+
+  state HandleError {
+    action services/common/errors.OnAnyError(
+      msg: "rate limit exceeded",
+      statusCode: 429
+    ) as errorHandler
+    on success -> RespondError
+  }
+
+  state Finish {
+    action services/common/response.Response(
+      value: $result,
+      statusCode: 200
+    ) as response
+    end ok
+  }
+
+  state RespondError {
+    action services/common/response.Response(
+      value: {error: $error.message},
+      statusCode: 429
+    ) as errorResponse
+    end fail
+  }
+}

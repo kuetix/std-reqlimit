@@ -1,0 +1,18 @@
+{
+  "name": "kuetix/reqlimit",
+  "type": "package",
+  "description": "Kuetix package: protocol-independent rate limiting and overload protection - an in-memory per-caller token bucket plus a global adaptive concurrency limiter driven by observed latency. Root package is a plain Go library (HTTPMiddleware for net/http hosts, a direct Admit/Done API for any other transport); modules/ additionally exposes the same shared Limiter as reqlimit/limiter.Admit/.Release/.Snapshot WSL transitions. No Redis/Valkey dependency.",
+  "version": "0.1.0",
+  "engine": "v1.2.0",
+  "publisher": "",
+  "keywords": [
+    "kuetix",
+    "kuetix/reqlimit",
+    "rate-limit",
+    "token-bucket",
+    "concurrency-limit",
+    "adaptive",
+    "overload-protection",
+    "package"
+  ]
+}
